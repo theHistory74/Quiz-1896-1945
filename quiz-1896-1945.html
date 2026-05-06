@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Quiz — Histoire du Québec et du Canada 1896-1945</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:         #0b1319;
+      --surface:    #121e28;
+      --surface2:   #192938;
+      --border:     #223344;
+      --border2:    #2e4a62;
+      --text:       #e8e4dc;
+      --muted:      #7a92a6;
+      --accent:     #2178c4;
+      --accent2:    #3a90de;
+      --gold:       #c49a20;
+      --gold2:      #dbb840;
+      --green-bg:   #0f2416;
+      --green-bd:   #266626;
+      --green-tx:   #7acc70;
+      --red-bg:     #241010;
+      --red-bd:     #7a2020;
+      --red-tx:     #dc8080;
+      --radius:     12px;
+      --radius-sm:  9px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%; font-family: 'Outfit', sans-serif;
+      background: var(--bg); color: var(--text);
+      -webkit-text-size-adjust: 100%;
+    }
+    .shell {
+      min-height: 100dvh; display: flex; flex-direction: column;
+      max-width: 640px; margin: 0 auto;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      padding: 16px 18px 14px; background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0; position: relative;
+    }
+    .header::before {
+      content: ''; position: absolute;
+      top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--gold));
+    }
+    .header-top { display: flex; align-items: center; gap: 13px; margin-bottom: 14px; }
+    .header-logo { width: 40px; height: 40px; flex-shrink: 0; opacity: 0.9; }
+    .header-logo img { width: 100%; height: 100%; object-fit: contain; }
+    .header-title { font-size: 0.98rem; font-weight: 700; color: var(--text); line-height: 1.2; }
+    .header-sub {
+      font-size: 0.68rem; font-weight: 600; color: var(--gold);
+      letter-spacing: 0.08em; text-transform: uppercase; margin-top: 2px;
+    }
+    .progress-row { display: flex; align-items: center; gap: 10px; }
+    .progress-track { flex: 1; height: 4px; background: var(--border); border-radius: 99px; }
+    .progress-bar {
+      height: 100%; background: linear-gradient(90deg, var(--accent), var(--gold));
+      border-radius: 99px; transition: width 0.4s ease;
+    }
+    .progress-label { font-size: 0.75rem; color: var(--muted); font-weight: 600; min-width: 44px; text-align: right; }
+
+    /* ── MAIN ── */
+    .main { flex: 1; padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+    /* ── QUESTION ── */
+    .q-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px 18px;
+    }
+    .q-num {
+      font-size: 0.7rem; font-weight: 700; color: var(--accent2);
+      letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px;
+    }
+    .q-text { font-size: 1.15rem; font-weight: 500; line-height: 1.55; color: var(--text); }
+
+    /* ── OPTIONS ── */
+    .options { display: flex; flex-direction: column; gap: 10px; }
+    .opt-btn {
+      display: flex; align-items: center; gap: 13px;
+      width: 100%; background: var(--surface);
+      border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+      padding: 15px 16px; cursor: pointer; text-align: left;
+      color: var(--text); font-family: 'Outfit', sans-serif;
+      font-size: 0.98rem; font-weight: 500; line-height: 1.35;
+      transition: border-color 0.1s, background 0.1s, transform 0.07s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .opt-btn:active:not(:disabled) { transform: scale(0.982); }
+    .opt-btn:disabled { cursor: default; }
+    .opt-letter {
+      width: 30px; height: 30px; border-radius: 7px;
+      background: var(--surface2); border: 1px solid var(--border2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.78rem; font-weight: 700; color: var(--muted);
+      flex-shrink: 0; transition: background 0.18s, color 0.18s, border-color 0.18s;
+    }
+    .opt-btn.correct { background: var(--green-bg); border-color: var(--green-bd); color: var(--green-tx); }
+    .opt-btn.correct .opt-letter { background: var(--green-bd); color: var(--green-tx); border-color: transparent; }
+    .opt-btn.incorrect { background: var(--red-bg); border-color: var(--red-bd); color: var(--red-tx); }
+    .opt-btn.incorrect .opt-letter { background: var(--red-bd); color: var(--red-tx); border-color: transparent; }
+
+    /* ── NOTE OVERLAY ── */
+    .note-overlay {
+      position: fixed; inset: 0;
+      background: rgba(6,11,17,0.78);
+      z-index: 100; display: flex;
+      align-items: center; justify-content: center;
+      padding: 24px;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .note-overlay.show { opacity: 1; pointer-events: all; }
+    .note-card {
+      background: #1e2e1a;
+      border: 1px solid #2e4a28;
+      border-top: 4px solid var(--border2);
+      border-radius: var(--radius);
+      padding: 24px 22px 26px;
+      width: 100%; max-width: 480px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+      transform: scale(0.92) translateY(12px);
+      transition: transform 0.28s cubic-bezier(0.34,1.4,0.64,1), opacity 0.22s ease;
+    }
+    .note-overlay.show .note-card { transform: scale(1) translateY(0); }
+    .note-card.correct  { background: #162414; border-color: #2e5228; border-top-color: var(--green-bd); }
+    .note-card.incorrect { background: #261414; border-color: #522828; border-top-color: var(--red-bd); }
+    .note-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .note-icon {
+      width: 28px; height: 28px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.82rem; font-weight: 700; flex-shrink: 0;
+      background: var(--surface2);
+    }
+    .note-card.correct  .note-icon { background: var(--green-bd); color: var(--green-tx); }
+    .note-card.incorrect .note-icon { background: var(--red-bd); color: var(--red-tx); }
+    .note-label {
+      font-size: 0.76rem; font-weight: 700;
+      letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted);
+    }
+    .note-card.correct  .note-label { color: var(--green-tx); }
+    .note-card.incorrect .note-label { color: var(--red-tx); }
+    .note-text {
+      font-size: 1.0rem; font-weight: 400; line-height: 1.65;
+      color: var(--text); margin-bottom: 18px;
+    }
+    .note-next-btn {
+      width: 100%; padding: 15px; background: var(--accent); border: none;
+      border-radius: var(--radius-sm); color: #fff;
+      font-family: 'Outfit', sans-serif; font-size: 1rem; font-weight: 700;
+      cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    .note-next-btn:active { background: var(--accent2); }
+
+    /* ── RÉSULTAT ── */
+    .result-screen {
+      display: none; flex-direction: column;
+      align-items: center; gap: 14px; padding: 40px 20px; text-align: center;
+    }
+    .result-screen.show { display: flex; }
+    .result-logo { width: 56px; height: 56px; opacity: 0.75; }
+    .result-logo img { width: 100%; height: 100%; object-fit: contain; }
+    .result-score { font-size: 2.8rem; font-weight: 700; color: var(--gold); }
+    .result-label { font-size: 1rem; color: var(--muted); font-weight: 600; }
+    .result-bar-track {
+      width: 100%; max-width: 280px; height: 6px;
+      background: var(--border); border-radius: 99px; overflow: hidden;
+    }
+    .result-bar {
+      height: 100%; background: linear-gradient(90deg, var(--accent), var(--gold));
+      border-radius: 99px; transition: width 0.8s ease; width: 0%;
+    }
+    .result-note { font-size: 0.86rem; color: var(--muted); max-width: 360px; line-height: 1.55; }
+
+    /* ── BOUTON BAS ── */
+    .btn-row { padding: 0 16px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; }
+    .btn {
+      width: 100%; padding: 16px; border-radius: var(--radius-sm);
+      font-family: 'Outfit', sans-serif; font-size: 1rem; font-weight: 700;
+      cursor: pointer; border: none; display: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn.visible { display: block; }
+    .btn.primary { background: var(--accent); color: #fff; }
+    .btn.secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border2); }
+
+    /* ── RESUME OVERLAY ── */
+    .resume-overlay {
+      position: fixed; inset: 0; background: rgba(6,11,17,0.92);
+      z-index: 200; display: none;
+      align-items: center; justify-content: center; padding: 24px;
+    }
+    .resume-overlay.show { display: flex; }
+    .resume-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 32px 24px;
+      max-width: 440px; width: 100%;
+      position: relative; overflow: hidden;
+    }
+    .resume-card::before {
+      content: ''; position: absolute;
+      top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--gold));
+    }
+    .resume-logo { width: 60px; height: 60px; margin: 0 auto 20px; opacity: 0.9; }
+    .resume-logo img { width: 100%; height: 100%; object-fit: contain; }
+    .resume-title {
+      font-size: 1.3rem; font-weight: 700; color: var(--text);
+      margin-bottom: 10px; line-height: 1.25; text-align: center;
+    }
+    .resume-text {
+      font-size: 0.92rem; font-weight: 400; line-height: 1.65;
+      color: var(--muted); margin-bottom: 22px; text-align: center;
+    }
+    .resume-field { margin-bottom: 22px; }
+    .resume-field-label {
+      display: block; font-size: 0.75rem; font-weight: 600;
+      color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .resume-input {
+      width: 100%; padding: 13px 14px;
+      background: var(--surface2); border: 1.5px solid var(--border2);
+      border-radius: var(--radius-sm); color: var(--text);
+      font-family: 'Outfit', sans-serif; font-size: 1rem; font-weight: 500;
+      outline: none; transition: border-color 0.15s;
+    }
+    .resume-input::placeholder { color: var(--muted); }
+    .resume-input:focus { border-color: var(--accent2); }
+    .resume-actions { display: flex; flex-direction: column; gap: 10px; }
+    .resume-btn {
+      width: 100%; padding: 15px; border-radius: var(--radius-sm);
+      font-family: 'Outfit', sans-serif; font-size: 1rem; font-weight: 700;
+      cursor: pointer; border: none; -webkit-tap-highlight-color: transparent;
+    }
+    .resume-btn.primary { background: var(--accent); color: #fff; }
+    .resume-btn.primary:active { background: var(--accent2); }
+    .resume-btn.secondary {
+      background: var(--surface2); color: var(--muted);
+      border: 1px solid var(--border2);
+    }
+    .apercu-badge {
+      display: inline-block; margin-bottom: 16px;
+      padding: 4px 13px; background: var(--surface2);
+      border: 1px solid var(--border2); border-radius: 99px;
+      font-size: 0.68rem; font-weight: 700; color: var(--muted);
+      letter-spacing: 0.07em; text-transform: uppercase;
+    }
+    .resume-card-centered { text-align: center; }
+  </style>
+</head>
+<body>
+<div class="shell">
+
+  <header class="header">
+    <div class="header-top">
+      <div class="header-logo"><img id="logoHeader" src="" alt="Histoire Québec-Canada" /></div>
+      <div>
+        <div class="header-title">Quiz — Histoire du Québec et du Canada</div>
+        <div class="header-sub">1896–1945 · 70 questions stratégiques</div>
+      </div>
+    </div>
+    <div class="progress-row">
+      <div class="progress-track"><div class="progress-bar" id="progressBar" style="width:4%"></div></div>
+      <div class="progress-label" id="progressLabel">1 / 10</div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div id="qCard" class="q-card">
+      <div class="q-num" id="qNum">Série 1 · Question 1 / 10</div>
+      <div class="q-text" id="qText"></div>
+    </div>
+    <div class="options" id="options"></div>
+    <div class="result-screen" id="resultScreen">
+      <div class="result-logo"><img id="logoResult" src="" alt="" /></div>
+      <div class="result-score" id="resultScore"></div>
+      <div class="result-label" id="resultLabel"></div>
+      <div class="result-bar-track"><div class="result-bar" id="resultBar"></div></div>
+      <div class="result-note" id="resultNote"></div>
+    </div>
+  </main>
+
+  <div class="btn-row">
+    <button class="btn primary" id="nextBtn"></button>
+    <button class="btn secondary" id="moreBtn"></button>
+  </div>
+
+  <!-- NOTE OVERLAY -->
+  <div class="note-overlay" id="noteOverlay">
+    <div class="note-card" id="noteCard">
+      <div class="note-header">
+        <div class="note-icon" id="noteIcon"></div>
+        <div class="note-label" id="noteLabel"></div>
+      </div>
+      <div class="note-text" id="noteText"></div>
+      <button class="note-next-btn" id="noteNextBtn"></button>
+    </div>
+  </div>
+
+  <!-- RESUME / ACCUEIL OVERLAY -->
+  <div class="resume-overlay" id="resumeOverlay">
+    <div class="resume-card resume-card-centered">
+      <div class="resume-logo"><img id="logoResume" src="" alt="Histoire Québec-Canada" /></div>
+      <div class="apercu-badge" id="apercuBadge">70 questions · 10 par série</div>
+      <div class="resume-title" id="resumeTitle"></div>
+      <div class="resume-text" id="resumeText"></div>
+      <div class="resume-field" id="resumeField" style="display:none;">
+        <label class="resume-field-label" for="playerNameInput">Nom ou surnom (facultatif)</label>
+        <input class="resume-input" id="playerNameInput" type="text" maxlength="40" placeholder="Ex. Alex" autocomplete="name" />
+      </div>
+      <div class="resume-actions">
+        <button class="resume-btn primary" id="resumeContinueBtn"></button>
+        <button class="resume-btn secondary" id="resumeRestartBtn" style="display:none;"></button>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+  const LOGO_SRC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAe8AAAHvCAYAAAB9iVfNAADhXklEQVR4nOz9eZwcV3mojz+nZx/ty2iXLNkjy9bI6wgbbzAyxkYGG8O9PblhuwYS+QYwNyEEAuR7u+Z3WUIgkGsCuXJCnLAkN9MJiw02BhwNdmJjkLxq5EWy9n21jTT79v7+eLmmq6qqqqt7eqQZ+TyfT0vTXafOOXWq6runnvd9zgGLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFYLBaLxWKxWCwWi8VisVgsFovFYrFQtGmu6wAAAABJRU5ErkJggg==';
+  document.addEventListener('DOMContentLoaded', function() {
+    ['logoHeader','logoResume','logoResult'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.src = LOGO_SRC;
+    });
+  });
+</script>
+<script>
+  const LETTERS = ['A','B','C','D'];
+  const QUIZ_SIZE = 10;
+  const FEEDBACK_DELAY = 1100;
+  const STORAGE_KEY = 'quiz-progress::hqc4-1896-1945';
+
+  const questions = [
+    // ── Nationalismes et autonomie ──
+    {
+      question: "Quel enjeu divise fortement les impérialistes et les nationalistes canadiens-français au début du 20e siècle\u00a0?",
+      options: ["Le degré d'autonomie que les provinces devraient conserver dans la fédération", "La participation militaire du Canada aux guerres du Royaume-Uni", "Le rôle de l'Église catholique dans les écoles francophones"],
+      answer: 1,
+      explanation: "Les impérialistes appuient le soutien militaire à la Grande-Bretagne, car ils valorisent le lien avec l'Empire britannique. Plusieurs nationalistes canadiens-français s'y opposent, car ils veulent une plus grande autonomie du Canada."
+    },
+    {
+      question: "Pourquoi le Canada est-il automatiquement entraîné dans la Première Guerre mondiale en 1914\u00a0?",
+      options: ["Parce qu'il est encore un dominion dépendant du Royaume-Uni pour ses affaires extérieures", "Parce qu'il vient d'obtenir son autonomie extérieure complète avec le Statut de Westminster", "Parce qu'il est membre de la Société des Nations depuis la fin du 19e siècle"],
+      answer: 0,
+      explanation: "Comme dominion, le Canada possède son gouvernement interne, mais il ne contrôle pas encore entièrement sa politique extérieure. C'est pourquoi l'entrée en guerre du Royaume-Uni entraîne automatiquement le Canada dans le conflit."
+    },
+    {
+      question: "Quelle position est associée à Henri Bourassa\u00a0?",
+      options: ["Défendre l'Empire britannique tout en protégeant certains droits des francophones", "Accepter la participation volontaire, mais appuyer la conscription lors des crises militaires", "Revendiquer plus d'autonomie pour le Canada et refuser le soutien militaire automatique au Royaume-Uni"],
+      answer: 2,
+      explanation: "Henri Bourassa défend un nationalisme canadien-français qui réclame plus d'autonomie pour le Canada. Il refuse que le Canada participe automatiquement aux guerres menées par le Royaume-Uni."
+    },
+    {
+      question: "Pourquoi Wilfrid Laurier choisit-il d'envoyer seulement des volontaires lors de la guerre des Boers\u00a0?",
+      options: ["Pour trouver un compromis entre les impérialistes et les nationalistes canadiens-français", "Pour affirmer que le Canada ne participera plus jamais aux conflits britanniques", "Pour transférer les décisions militaires du Canada vers les provinces"],
+      answer: 0,
+      explanation: "Laurier cherche un compromis : il accepte d'aider l'Empire britannique, mais seulement par l'envoi de volontaires. Cette position vise à éviter une crise trop forte entre impérialistes et nationalistes canadiens-français."
+    },
+    {
+      question: "Quelle expression décrit le mieux l'impérialisme britannique au Canada\u00a0?",
+      options: ["Une volonté de rendre le Canada entièrement indépendant de la Grande-Bretagne", "Un attachement à l'Empire britannique et un appui au soutien militaire canadien", "Un nationalisme centré sur la survivance de la langue française et de la religion catholique"],
+      answer: 1,
+      explanation: "L'impérialisme britannique valorise l'appartenance du Canada à l'Empire. Ses partisans souhaitent que le Canada soutienne la Grande-Bretagne, notamment lors des conflits militaires."
+    },
+    {
+      question: "Quel effet les débats sur les guerres britanniques ont-ils sur la société canadienne\u00a0?",
+      options: ["Ils renforcent l'unanimité politique autour de l'Empire britannique", "Ils accentuent les tensions entre Canadiens français et Canadiens anglais", "Ils déplacent les débats politiques vers la question de l'industrialisation seulement"],
+      answer: 1,
+      explanation: "Les guerres liées à l'Empire font ressortir deux visions opposées du Canada. Certains veulent soutenir la Grande-Bretagne, tandis que d'autres veulent que le Canada décide davantage par lui-même."
+    },
+    {
+      question: "Quel changement le Statut de Westminster de 1931 apporte-t-il au Canada\u00a0?",
+      options: ["Il donne aux provinces le contrôle complet de la politique extérieure", "Il confirme l'autonomie extérieure du Canada", "Il met fin à tous les liens politiques et symboliques avec le Royaume-Uni"],
+      answer: 1,
+      explanation: "Le Statut de Westminster donne au Canada le contrôle de sa politique extérieure. Le pays peut donc agir plus librement dans ses relations avec les autres États."
+    },
+    {
+      question: "Pourquoi la déclaration de guerre du Canada en 1939 est-elle importante\u00a0?",
+      options: ["Elle montre que le Canada peut décider lui-même de son entrée en guerre", "Elle montre que le Canada est encore automatiquement engagé par le Royaume-Uni", "Elle marque la fin complète de tous les liens politiques avec l'Empire britannique"],
+      answer: 0,
+      explanation: "En 1939, le Canada ne suit pas automatiquement la déclaration de guerre britannique. Il déclare lui-même la guerre à l'Allemagne, ce qui montre concrètement son autonomie extérieure."
+    },
+    // ── Immigration, territoire et peuples autochtones ──
+    {
+      question: "Quel objectif le gouvernement canadien poursuit-il avec sa politique d'immigration sous Laurier\u00a0?",
+      options: ["Protéger les droits des minorités francophones hors Québec", "Favoriser la croissance économique et le peuplement de l'Ouest", "Réduire la dépendance économique du Canada envers les États-Unis"],
+      answer: 1,
+      explanation: "Le gouvernement Laurier encourage l'immigration pour soutenir la croissance économique. Les nouveaux arrivants permettent aussi de peupler l'Ouest canadien et de développer de nouvelles terres agricoles."
+    },
+    {
+      question: "Quelle conséquence accompagne l'arrivée de nombreux immigrants dans l'Ouest canadien\u00a0?",
+      options: ["Une montée de la xénophobie et des restrictions selon l'origine des immigrants", "Une reconnaissance complète des droits culturels de toutes les minorités", "Une augmentation du poids démographique des francophones"],
+      answer: 0,
+      explanation: "L'arrivée de nombreux immigrants provoque des réactions négatives dans certains milieux, surtout dans l'Ouest. Cette xénophobie mène à des restrictions visant certains groupes selon leur origine."
+    },
+    {
+      question: "Quelle création territoriale marque l'année 1905\u00a0?",
+      options: ["La création du Manitoba et l'entrée de la Colombie-Britannique", "La création de l'Alberta et de la Saskatchewan", "La création du Yukon et l'agrandissement du Québec"],
+      answer: 1,
+      explanation: "En 1905, l'Alberta et la Saskatchewan deviennent deux nouvelles provinces canadiennes. Cette création accompagne le peuplement et le développement économique de l'Ouest."
+    },
+    {
+      question: "Quel effet l'immigration et le peuplement de l'Ouest ont-ils sur les minorités franco-catholiques hors Québec\u00a0?",
+      options: ["Elles conservent tous leurs droits scolaires grâce à leur poids démographique", "Leur poids démographique diminue et leurs droits sont réduits", "Elles deviennent le principal groupe culturel dans les nouvelles provinces"],
+      answer: 1,
+      explanation: "Avec l'arrivée de nombreux immigrants non francophones, les francophones deviennent moins nombreux dans certaines provinces. Cette baisse du poids démographique facilite la réduction de certains droits linguistiques et scolaires."
+    },
+    {
+      question: "Quel exemple illustre les restrictions imposées à l'enseignement en français hors Québec\u00a0?",
+      options: ["Le règlement 17 en Ontario, qui restreint l'enseignement en français", "Le Statut de Westminster, qui limite les écoles francophones dans les provinces", "La Loi des mesures de guerre, qui suspend l'enseignement en français au Canada"],
+      answer: 0,
+      explanation: "Le règlement 17, adopté en Ontario, limite l'usage du français dans l'enseignement. Il montre les difficultés vécues par les minorités francophones hors Québec."
+    },
+    {
+      question: "Quelle politique touche fortement les peuples autochtones durant cette période\u00a0?",
+      options: ["La création de nouvelles provinces dans l'Ouest canadien", "Les pensionnats autochtones visant l'assimilation", "Les programmes de travaux publics pendant la crise économique"],
+      answer: 1,
+      explanation: "Les pensionnats autochtones visent à assimiler les enfants autochtones à la société dominante. Cette politique cherche à affaiblir leurs langues, leurs cultures et leurs liens avec leurs communautés."
+    },
+    {
+      question: "Quel énoncé décrit le mieux la situation des peuples autochtones dans le Canada de 1896-1945\u00a0?",
+      options: ["L'État canadien ne reconnaît pas leurs droits ni leur culture", "L'État canadien leur accorde progressivement une autonomie politique complète", "Les pensionnats sont remplacés par des écoles contrôlées par les communautés autochtones"],
+      answer: 0,
+      explanation: "Durant cette période, l'État canadien ne reconnaît pas réellement les droits ni les cultures autochtones. Ses politiques cherchent surtout à contrôler, encadrer et assimiler les peuples autochtones."
+    },
+    // ── Deuxième phase d'industrialisation ──
+    {
+      question: "Quelle ressource devient centrale dans la deuxième phase d'industrialisation au Québec\u00a0?",
+      options: ["Le charbon importé du Royaume-Uni", "L'hydroélectricité utilisée par les grandes industries", "Le blé produit dans les anciennes seigneuries"],
+      answer: 1,
+      explanation: "L'hydroélectricité devient une ressource essentielle pour les grandes industries. Elle favorise notamment le développement des pâtes et papiers, de la métallurgie et de l'aluminium dans plusieurs régions."
+    },
+    {
+      question: "Quel secteur est caractéristique de la deuxième phase d'industrialisation\u00a0?",
+      options: ["Le textile et la chaussure seulement, comme lors de la première phase", "Les pâtes et papiers liés à l'exploitation des ressources naturelles", "La modernisation agricole liée à la mécanisation et aux coopératives"],
+      answer: 1,
+      explanation: "La deuxième phase d'industrialisation repose davantage sur l'exploitation des ressources naturelles. Les pâtes et papiers, les mines, la métallurgie et l'aluminium prennent alors plus d'importance."
+    },
+    {
+      question: "Laquelle de ces régions est associée au développement industriel lié aux ressources naturelles\u00a0?",
+      options: ["Le Saguenay", "La Montérégie", "Les Cantons-de-l'Est"],
+      answer: 0,
+      explanation: "Des régions comme la Mauricie et le Saguenay se développent grâce à l'exploitation des ressources naturelles. L'hydroélectricité et les industries lourdes y jouent un rôle important."
+    },
+    {
+      question: "Que signifie le capitalisme de monopole\u00a0?",
+      options: ["Le contrôle de l'économie par l'État au nom des travailleurs", "Le regroupement d'entreprises entre les mains d'une seule grande entreprise", "La multiplication de petits ateliers familiaux dans les régions rurales"],
+      answer: 1,
+      explanation: "Le capitalisme de monopole désigne la concentration d'un secteur économique entre les mains de quelques grandes entreprises, parfois d'une seule. Cela réduit la place des petites entreprises."
+    },
+    {
+      question: "Quel rôle l'État joue-t-il généralement dans l'économie au début de cette période\u00a0?",
+      options: ["Il nationalise les ressources naturelles pour limiter les capitaux étrangers", "Il intervient peu et défend la libre concurrence", "Il applique déjà une politique keynésienne pour soutenir les travailleurs"],
+      answer: 1,
+      explanation: "Le libéralisme économique repose sur l'idée que les entreprises privées doivent surtout développer l'économie. L'État intervient donc peu et laisse une grande place à la libre concurrence."
+    },
+    {
+      question: "Quelle origine des capitaux est très importante dans l'économie canadienne vers 1930\u00a0?",
+      options: ["Les capitaux américains dans plusieurs secteurs industriels", "Les capitaux britanniques seulement, comme au 19e siècle", "Les capitaux publics québécois dans les sociétés d'État"],
+      answer: 0,
+      explanation: "Les capitaux américains deviennent très importants dans l'économie canadienne, surtout dans les secteurs liés aux ressources naturelles. Cela montre la place croissante des États-Unis dans le développement industriel."
+    },
+    {
+      question: "Quelle conséquence l'industrialisation a-t-elle sur la population du Québec\u00a0?",
+      options: ["La population urbaine augmente fortement", "Les ouvriers quittent massivement Montréal pour les fermes de l'Ouest", "La population rurale augmente surtout grâce aux emplois d'usine"],
+      answer: 0,
+      explanation: "L'industrialisation crée de nombreux emplois dans les usines. Cette situation attire une main-d'œuvre importante vers les villes, surtout Montréal, qui devient un grand centre industriel."
+    },
+    {
+      question: "Vers 1920, quelle transformation démographique marque le Québec\u00a0?",
+      options: ["La population rurale diminue fortement par rapport à la population urbaine", "La population urbaine dépasse la population rurale", "La population canadienne cesse d'augmenter à cause de l'industrialisation"],
+      answer: 1,
+      explanation: "L'industrialisation entraîne l'exode rural et la croissance des villes. Vers 1920, la population urbaine dépasse la population rurale au Québec, ce qui marque une transformation majeure de la société."
+    },
+    {
+      question: "Quel énoncé décrit le mieux l'effet de la deuxième phase d'industrialisation sur le territoire québécois\u00a0?",
+      options: ["Elle concentre toute l'activité industrielle dans les quartiers ouvriers de Montréal", "Elle favorise le développement de régions liées aux ressources naturelles", "Elle entraîne le retour massif des ouvriers vers les campagnes agricoles"],
+      answer: 1,
+      explanation: "La deuxième phase d'industrialisation ne touche pas seulement Montréal. Elle développe aussi des régions comme la Mauricie et le Saguenay grâce au bois, aux mines, à l'eau et à l'hydroélectricité."
+    },
+    {
+      question: "Quel problème touche les quartiers ouvriers des villes industrialisées\u00a0?",
+      options: ["Une trop grande présence de services sanitaires modernes", "L'insalubrité et la propagation de maladies", "La disparition des usines dans les quartiers populaires"],
+      answer: 1,
+      explanation: "Les quartiers ouvriers regroupent beaucoup de personnes dans des logements souvent insalubres. Le manque d'égouts, l'eau polluée et les mauvaises conditions d'hygiène favorisent les maladies."
+    },
+    {
+      question: "Laquelle de ces mesures vise à améliorer la santé publique en milieu urbain\u00a0?",
+      options: ["La filtration de l'eau", "Le développement des tramways et des routes urbaines", "La construction d'hôtels, de parcs et de restaurants"],
+      answer: 0,
+      explanation: "Les villes mettent en place des mesures de santé publique pour réduire les maladies. La filtration de l'eau, la vaccination et la pasteurisation du lait visent à améliorer les conditions de vie en milieu urbain."
+    },
+    {
+      question: "Pourquoi des services publics se développent-ils dans les villes\u00a0?",
+      options: ["Pour répondre aux besoins d'une population urbaine croissante", "Pour favoriser le retour des ouvriers vers les campagnes agricoles", "Pour remplacer les industries privées par des sociétés d'État"],
+      answer: 0,
+      explanation: "La croissance rapide des villes crée de nouveaux besoins collectifs. Les municipalités développent alors des services comme les égouts, les transports, la police, les pompiers et les services sanitaires."
+    },
+    // ── Mouvement ouvrier, clergé, agriculture ──
+    {
+      question: "Quel objectif principal poursuivent les syndicats ouvriers\u00a0?",
+      options: ["Remplacer les provinces par des régions économiques autonomes", "Améliorer les salaires, les heures de travail et la sécurité", "Défendre uniquement les intérêts des patrons catholiques"],
+      answer: 1,
+      explanation: "Les syndicats regroupent les ouvriers pour augmenter leur rapport de force face aux employeurs. Ils revendiquent de meilleurs salaires, des heures de travail plus raisonnables et plus de sécurité."
+    },
+    {
+      question: "Pourquoi le clergé encourage-t-il la création de syndicats catholiques\u00a0?",
+      options: ["Pour appuyer directement les syndicats américains dans les usines québécoises", "Pour contrer l'influence des syndicats américains", "Pour supprimer toute revendication ouvrière organisée"],
+      answer: 1,
+      explanation: "Le clergé craint l'influence des syndicats américains, qu'il associe parfois à des idées trop radicales. Il encourage donc des syndicats catholiques, plus compatibles avec ses valeurs sociales."
+    },
+    {
+      question: "Quelle organisation syndicale catholique est fondée en 1921\u00a0?",
+      options: ["La Confédération des travailleurs catholiques du Canada", "La Confédération canadienne des ouvriers impériaux", "Le Front commun des syndicats catholiques et agricoles"],
+      answer: 0,
+      explanation: "La CTCC regroupe des syndicats catholiques à partir de 1921. Elle illustre la volonté du clergé d'encadrer le mouvement ouvrier selon des valeurs catholiques."
+    },
+    {
+      question: "Quelle action les ouvriers utilisent-ils pour faire pression sur les employeurs\u00a0?",
+      options: ["La grève", "La pétition ouvrière auprès du gouvernement", "L'adhésion à un syndicat catholique"],
+      answer: 0,
+      explanation: "La grève permet aux ouvriers d'arrêter le travail pour faire pression sur les employeurs. Elle sert à réclamer de meilleurs salaires, de meilleures heures et plus de sécurité."
+    },
+    {
+      question: "Quel changement touche l'agriculture durant cette période\u00a0?",
+      options: ["Le retour à une agriculture entièrement artisanale", "La mécanisation et l'électrification des campagnes", "La nationalisation de toutes les fermes par le gouvernement fédéral"],
+      answer: 1,
+      explanation: "L'agriculture se modernise avec l'arrivée de machines, l'électrification des campagnes et certaines aides gouvernementales. Ces changements permettent de produire plus efficacement."
+    },
+    {
+      question: "Quel rôle les coopératives agricoles jouent-elles\u00a0?",
+      options: ["Elles permettent aux agriculteurs de se regrouper pour mieux produire, vendre et obtenir certains services", "Elles permettent aux agriculteurs de retourner vers une agriculture plus traditionnelle et moins mécanisée", "Elles soutiennent surtout les familles pauvres grâce à des secours directs et à l'aide alimentaire"],
+      answer: 0,
+      explanation: "Les coopératives permettent aux agriculteurs de se regrouper pour mieux produire, vendre et obtenir certains services. Elles favorisent aussi une modernisation progressive du monde agricole."
+    },
+    {
+      question: "Quelle expression est liée au clérico-nationalisme\u00a0?",
+      options: ["La séparation complète de l'Église et de l'État dès 1900", "La survivance de la langue, de la religion et des traditions", "La défense d'une culture de masse urbaine contre l'agriculture"],
+      answer: 1,
+      explanation: "Le clérico-nationalisme associe la survivance des Canadiens français à la langue française, à la religion catholique, à la famille et à l'agriculture. Il s'oppose souvent aux transformations rapides de la société urbaine."
+    },
+    {
+      question: "Quel journal défend la survivance de la culture française\u00a0?",
+      options: ["L'Action française", "La Gazette industrielle impériale", "La Tribune du capitalisme ouvrier"],
+      answer: 0,
+      explanation: "L'Action française défend une vision nationaliste centrée sur la survivance de la culture française. Elle valorise aussi la tradition, la religion catholique et l'agriculture."
+    },
+    {
+      question: "Quel organisme publie le Programme de restauration sociale en 1933\u00a0?",
+      options: ["La Société des Nations", "L'École sociale populaire", "Le ministère des Anciens combattants"],
+      answer: 1,
+      explanation: "L'École sociale populaire publie le Programme de restauration sociale en 1933. Elle propose des réformes inspirées de la doctrine sociale catholique pour répondre aux problèmes des travailleurs."
+    },
+    {
+      question: "Quel objectif poursuit le Programme de restauration sociale\u00a0?",
+      options: ["Proposer des réformes sociales inspirées de la doctrine catholique", "Imposer un modèle communiste aux syndicats catholiques", "Faire disparaître les coopératives agricoles au profit des grandes entreprises"],
+      answer: 0,
+      explanation: "Le Programme de restauration sociale propose des réformes sociales inspirées de la doctrine catholique. Il veut répondre aux problèmes des travailleurs et aux injustices révélées par la crise économique."
+    },
+    // ── Première Guerre mondiale ──
+    {
+      question: "Qui est premier ministre du Canada pendant la crise de la conscription de 1917\u00a0?",
+      options: ["Robert Borden", "Wilfrid Laurier", "William Lyon Mackenzie King"],
+      answer: 0,
+      explanation: "Robert Borden est le premier ministre du Canada pendant la Première Guerre mondiale. Son gouvernement impose la conscription en 1917, ce qui provoque une crise importante, surtout au Québec."
+    },
+    {
+      question: "Quelle loi renforce les pouvoirs du gouvernement pendant la Première Guerre mondiale\u00a0?",
+      options: ["Le Statut de Westminster", "La Loi des mesures de guerre", "La Loi sur la mobilisation des ressources nationales"],
+      answer: 1,
+      explanation: "La Loi des mesures de guerre donne au gouvernement fédéral des pouvoirs exceptionnels pendant un conflit. Elle permet de contrôler davantage la société au nom de l'effort de guerre."
+    },
+    {
+      question: "Pourquoi le gouvernement impose-t-il la conscription en 1917\u00a0?",
+      options: ["Parce que le nombre de volontaires diminue et que l'armée a besoin de soldats", "Parce que le traité de Versailles oblige le Canada à fournir des soldats", "Parce que les femmes obtiennent le droit de vote au Québec"],
+      answer: 0,
+      explanation: "En 1917, le nombre de volontaires diminue alors que l'armée a besoin de soldats. Le gouvernement impose donc la conscription, c'est-à-dire l'enrôlement obligatoire."
+    },
+    {
+      question: "Quelle réaction est particulièrement forte au Québec en 1917-1918\u00a0?",
+      options: ["L'appui unanime à l'enrôlement obligatoire", "L'opposition à la conscription", "Le refus de participer aux Obligations de la Victoire seulement"],
+      answer: 1,
+      explanation: "Plusieurs Canadiens français s'opposent à la conscription, car ils considèrent que cette guerre sert surtout les intérêts de l'Empire britannique. Cette opposition provoque de fortes tensions au Québec."
+    },
+    {
+      question: "Quel moyen permet aux citoyens de financer l'effort de guerre\u00a0?",
+      options: ["Les Obligations de la Victoire", "Les droits d'entrée imposés aux immigrants", "Les programmes de colonisation rurale"],
+      answer: 0,
+      explanation: "Les Obligations de la Victoire permettent aux citoyens de prêter de l'argent au gouvernement. Cet argent sert à financer l'effort de guerre, notamment la production militaire."
+    },
+    {
+      question: "Quelle conséquence internationale suit la Première Guerre mondiale pour le Canada\u00a0?",
+      options: ["Le Canada signe le traité de Versailles et obtient un siège à la Société des Nations", "Le Canada perd son gouvernement responsable au profit du Parlement britannique", "Le Canada devient une province britannique dotée d'un gouvernement local"],
+      answer: 0,
+      explanation: "Après la guerre, le Canada signe le traité de Versailles et obtient un siège à la Société des Nations. Ces gestes montrent que le Canada commence à être reconnu comme acteur international."
+    },
+    {
+      question: "Quel lien de causalité est le plus juste\u00a0?",
+      options: ["Besoin de soldats → conscription → crise politique et nationale", "Effort de guerre → Obligations de la Victoire → autonomie extérieure complète", "Dominion britannique → entrée automatique en guerre → opposition à la conscription"],
+      answer: 0,
+      explanation: "Le manque de volontaires pousse le gouvernement à imposer la conscription. Cette décision provoque une crise politique et nationale, car elle divise fortement Canadiens français et Canadiens anglais."
+    },
+    // ── Culture de masse, éducation et femmes ──
+    {
+      question: "Quel média contribue à la culture de masse dans les années 1920\u00a0?",
+      options: ["Les journaux paroissiaux, seuls médias populaires de l'époque", "Les proclamations officielles du Parlement britannique", "La radio"],
+      answer: 2,
+      explanation: "La radio permet de diffuser rapidement les nouvelles, la musique, les sports et les discours politiques. Elle contribue ainsi à la culture de masse et rejoint un public plus large."
+    },
+    {
+      question: "Quel effet la radio a-t-elle sur la société québécoise dans les années 1920\u00a0?",
+      options: ["Elle diffuse plus largement les nouvelles, la musique et les discours politiques", "Elle remplace rapidement les journaux, le cinéma et les rassemblements publics", "Elle sert surtout à organiser les campagnes de colonisation agricole"],
+      answer: 0,
+      explanation: "La radio contribue à la culture de masse en permettant une diffusion rapide de l'information, de la musique et de certains discours publics. Elle transforme les habitudes culturelles en rejoignant de nombreuses familles."
+    },
+    {
+      question: "Pourquoi le cinéma provoque-t-il des réserves chez le clergé\u00a0?",
+      options: ["Parce qu'il représente un divertissement moderne qui peut concurrencer l'influence morale de l'Église", "Parce qu'il remplace le roman du terroir dans les programmes scolaires", "Parce qu'il empêche directement la conscription militaire"],
+      answer: 0,
+      explanation: "Le clergé se méfie du cinéma et de certains loisirs urbains, qu'il juge parfois contraires aux valeurs traditionnelles. La culture de masse concurrence aussi son influence morale sur la population."
+    },
+    {
+      question: "Quel type de littérature est lié au clérico-nationalisme\u00a0?",
+      options: ["Le roman industriel urbain", "Le roman du terroir", "Le théâtre de la conscription"],
+      answer: 1,
+      explanation: "Le roman du terroir idéalise la vie à la campagne, l'agriculture, la famille et la religion. Il correspond bien aux valeurs défendues par le clérico-nationalisme."
+    },
+    {
+      question: "Quelle mesure scolaire importante est adoptée au Québec en 1943\u00a0?",
+      options: ["La création des écoles techniques pour les ouvriers spécialisés", "L'accès complet des femmes aux universités francophones", "La fréquentation scolaire obligatoire de 6 à 14 ans"],
+      answer: 2,
+      explanation: "En 1943, le Québec rend la fréquentation scolaire obligatoire pour les enfants de 6 à 14 ans. Cette mesure vise à augmenter la scolarisation, surtout chez les enfants qui quittaient l'école tôt."
+    },
+    {
+      question: "Pourquoi plusieurs enfants francophones quittent-ils l'école plus tôt que les anglophones\u00a0?",
+      options: ["Parce que les familles ont souvent besoin de leur travail, notamment en milieu agricole", "Parce que les écoles francophones sont interdites dans l'ensemble du Québec", "Parce que l'université devient obligatoire à partir de 12 ans"],
+      answer: 0,
+      explanation: "Plusieurs familles ont besoin du travail de leurs enfants, surtout en milieu agricole ou dans les milieux plus pauvres. Cela explique pourquoi plusieurs jeunes francophones quittent l'école plus tôt."
+    },
+    {
+      question: "Quel droit les femmes obtiennent-elles au fédéral en 1918\u00a0?",
+      options: ["Le droit d'être élues automatiquement à la Chambre des communes", "Le droit de vote aux élections fédérales", "Le droit de modifier seules le Code civil du Québec"],
+      answer: 1,
+      explanation: "En 1918, les femmes obtiennent le droit de vote aux élections fédérales. C'est une étape importante de leurs revendications politiques, même si le Québec n'accorde ce droit qu'en 1940."
+    },
+    {
+      question: "Quel droit les femmes obtiennent-elles au Québec en 1940\u00a0?",
+      options: ["Le droit de vote provincial", "Le droit de remplacer le clergé dans les écoles", "Le droit d'imposer des réformes constitutionnelles"],
+      answer: 0,
+      explanation: "En 1940, le Québec accorde enfin le droit de vote aux femmes aux élections provinciales. Cette réforme est adoptée sous le gouvernement d'Adélard Godbout."
+    },
+    {
+      question: "Quelle figure est associée aux revendications pour le droit de vote des femmes au Québec\u00a0?",
+      options: ["Henri Bourassa", "John Maynard Keynes", "Marie Gérin-Lajoie"],
+      answer: 2,
+      explanation: "Marie Gérin-Lajoie participe au mouvement féministe québécois et défend l'accès des femmes aux droits politiques et juridiques. Elle est associée aux revendications pour le droit de vote des femmes au Québec."
+    },
+    {
+      question: "Quelle opposition les revendications féministes rencontrent-elles souvent au Québec\u00a0?",
+      options: ["L'opposition du clergé catholique", "L'opposition de la Société des Nations", "L'opposition des syndicats américains seulement"],
+      answer: 0,
+      explanation: "Le clergé catholique défend une vision traditionnelle du rôle des femmes, centrée sur la famille et la religion. Il s'oppose donc à plusieurs revendications féministes, notamment politiques et juridiques."
+    },
+    // ── Grande Dépression ──
+    {
+      question: "Quel événement marque le début de la Grande Dépression\u00a0?",
+      options: ["Le traité de Versailles", "Le krach boursier de 1929", "Le plébiscite de 1942"],
+      answer: 1,
+      explanation: "Le krach boursier de 1929 marque le début de la Grande Dépression. La chute des valeurs boursières entraîne ensuite une crise économique profonde au Canada et ailleurs."
+    },
+    {
+      question: "Quelle conséquence économique découle de la Grande Dépression\u00a0?",
+      options: ["La hausse du chômage et de la pauvreté", "Une croissance immédiate des exportations canadiennes vers les États-Unis", "La fin de l'intervention des gouvernements dans l'économie"],
+      answer: 0,
+      explanation: "La Grande Dépression provoque des fermetures d'usines, une baisse de la production et une forte hausse du chômage. Beaucoup de familles vivent alors dans la pauvreté."
+    },
+    {
+      question: "Pourquoi la baisse de la demande américaine touche-t-elle le Canada\u00a0?",
+      options: ["Parce que le Canada commerce surtout avec l'Europe de l'Est", "Parce que les États-Unis sont un partenaire commercial important du Canada", "Parce que les provinces contrôlent seules les exportations canadiennes"],
+      answer: 1,
+      explanation: "Les États-Unis sont un partenaire commercial important du Canada. Quand la demande américaine diminue, les exportations canadiennes baissent aussi, ce qui aggrave la crise économique."
+    },
+    {
+      question: "Quelle mesure est utilisée pour aider les personnes touchées par la crise\u00a0?",
+      options: ["Les travaux publics", "Les secours directs", "Les programmes de colonisation"],
+      answer: 1,
+      explanation: "Les secours directs sont une aide donnée aux personnes et aux familles sans revenu. Ils servent à répondre aux besoins essentiels pendant la crise, mais ne règlent pas les causes du chômage."
+    },
+    {
+      question: "Quelle mesure vise à créer du travail pendant la Grande Dépression\u00a0?",
+      options: ["Les travaux publics", "Les secours directs versés aux familles sans revenu", "Les programmes de colonisation vers les régions"],
+      answer: 0,
+      explanation: "Les travaux publics permettent aux gouvernements de créer des emplois temporaires pendant la crise. Ils servent aussi à construire ou améliorer des infrastructures utiles à la population."
+    },
+    {
+      question: "Quel programme est associé au retour à la terre pendant la crise\u00a0?",
+      options: ["La mobilisation totale des ressources nationales", "La colonisation", "La politique extérieure autonome du Canada"],
+      answer: 1,
+      explanation: "La colonisation vise à envoyer des familles vers de nouvelles régions agricoles. Elle est présentée comme une solution au chômage urbain et à la pauvreté, avec l'appui du clergé."
+    },
+    {
+      question: "Quelle idée est associée au keynésianisme\u00a0?",
+      options: ["L'absence complète de l'État dans tous les domaines économiques", "Le retour à une économie agricole traditionnelle contrôlée par le clergé", "L'intervention de l'État dans l'économie pour limiter les crises"],
+      answer: 2,
+      explanation: "Le keynésianisme remet en question l'idée que l'État doit rester passif. Keynes soutient que le gouvernement doit intervenir dans l'économie pour réduire les effets des crises."
+    },
+    {
+      question: "Quel effet politique la Grande Dépression produit-elle\u00a0?",
+      options: ["Une remise en question du capitalisme et l'apparition de nouveaux partis", "Le retour complet au libéralisme économique sans intervention de l'État", "L'abolition du Parlement canadien pour gérer la crise économique"],
+      answer: 0,
+      explanation: "La Grande Dépression remet en question le capitalisme libéral et l'intervention limitée de l'État. Elle favorise l'apparition de nouveaux partis et de nouvelles idéologies politiques."
+    },
+    // ── Seconde Guerre mondiale et réformes 1940-1945 ──
+    {
+      question: "Quel événement déclenche la Seconde Guerre mondiale en Europe\u00a0?",
+      options: ["Le krach boursier de Wall Street", "L'invasion de la Pologne par l'Allemagne en 1939", "L'invasion de l'Éthiopie par l'Italie fasciste"],
+      answer: 1,
+      explanation: "L'invasion de la Pologne par l'Allemagne nazie en 1939 déclenche la Seconde Guerre mondiale en Europe. Le Royaume-Uni et la France déclarent ensuite la guerre à l'Allemagne."
+    },
+    {
+      question: "Quel premier ministre canadien est associé au plébiscite sur la conscription de 1942\u00a0?",
+      options: ["Robert Borden", "William Lyon Mackenzie King", "Adélard Godbout"],
+      answer: 1,
+      explanation: "Mackenzie King avait promis de ne pas imposer la conscription. En 1942, il organise un plébiscite pour être libéré de cette promesse, ce qui ravive les tensions au Canada."
+    },
+    {
+      question: "Pourquoi le plébiscite de 1942 divise-t-il le Canada\u00a0?",
+      options: ["Les Canadiens français appuient unanimement l'enrôlement obligatoire", "Les Canadiens anglais appuient davantage la conscription que les Canadiens français", "Les provinces refusent toutes la participation à la guerre"],
+      answer: 1,
+      explanation: "La conscription divise encore le Canada pendant la Seconde Guerre mondiale. Plusieurs Canadiens anglais y sont favorables, tandis que plusieurs Canadiens français s'y opposent, comme lors de la crise de 1917."
+    },
+    {
+      question: "Quand la conscription est-elle appliquée pendant la Seconde Guerre mondiale\u00a0?",
+      options: ["En 1944", "En 1931", "En 1918"],
+      answer: 0,
+      explanation: "Même si le plébiscite a lieu en 1942, la conscription n'est pas appliquée immédiatement pour le service outre-mer. Elle est finalement appliquée en 1944."
+    },
+    {
+      question: "Quel effet économique la Seconde Guerre mondiale a-t-elle au Canada\u00a0?",
+      options: ["Elle provoque la fermeture immédiate de toutes les usines", "Elle relance l'économie et met fin à la crise des années 1930", "Elle annule le développement industriel des régions ressources"],
+      answer: 1,
+      explanation: "La Seconde Guerre mondiale relance l'économie canadienne grâce à la production militaire. Les usines produisent des armes, des munitions, des uniformes et d'autres biens liés à l'effort de guerre."
+    },
+    {
+      question: "Quelle contribution des femmes est liée à l'effort de guerre\u00a0?",
+      options: ["La direction complète de la politique extérieure canadienne", "Le travail dans les usines de guerre", "La signature du Statut de Westminster"],
+      answer: 1,
+      explanation: "Pendant la guerre, plusieurs femmes travaillent dans des usines de guerre. Elles contribuent à la production d'armes, de munitions, d'uniformes et d'autres biens nécessaires à l'armée."
+    },
+    {
+      question: "Quelle réforme du gouvernement d'Adélard Godbout est adoptée en 1944\u00a0?",
+      options: ["La création des cégeps", "La création d'Hydro-Québec", "La signature d'un accord de libre-échange avec les États-Unis"],
+      answer: 1,
+      explanation: "La création d'Hydro-Québec en 1944 montre que l'État québécois commence à intervenir davantage dans l'économie. Cette réforme est associée au gouvernement d'Adélard Godbout."
+    },
+    {
+      question: "Quel lien résume le mieux l'évolution du Canada entre 1896 et 1945\u00a0?",
+      options: ["Dominion lié au Royaume-Uni → participation aux guerres → autonomie extérieure accrue", "Province britannique → abolition des villes → fin de l'industrialisation", "Gouvernement provincial → suppression du fédéral → refus de toute politique extérieure"],
+      answer: 0,
+      explanation: "Entre 1896 et 1945, le Canada passe d'un dominion encore lié au Royaume-Uni à un pays plus autonome sur la scène internationale. Les guerres mondiales et le Statut de Westminster accélèrent cette évolution."
+    }
+  ];
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+  function prepQ(q) {
+    var opts = shuffle(q.options.map(function(text, i) { return { text: text, correct: i === q.answer }; }));
+    return Object.assign({}, q, { shuffledOptions: opts, correctIndex: opts.findIndex(function(o) { return o.correct; }) });
+  }
+
+  var $ = function(id) { return document.getElementById(id); };
+  var pool = [], idx = 0, score = 0, answered = false, finished = false, explanationViewed = false;
+  var playerName = '';
+  var remainingQueue = [], cumulativeAsked = 0, seriesCount = 0;
+
+  // ── Storage ──
+  function isLSAvail() {
+    try { localStorage.setItem('__t','1'); localStorage.removeItem('__t'); return true; } catch(e) { return false; }
+  }
+  function storageSet(k,v) { if(isLSAvail()) { try { localStorage.setItem(k,v); } catch(e){} } }
+  function storageGet(k) { if(isLSAvail()) { try { var v=localStorage.getItem(k); if(v) return v; } catch(e){} } return null; }
+  function storageRemove(k) { if(isLSAvail()) { try { localStorage.removeItem(k); } catch(e){} } }
+
+  function saveState() {
+    try {
+      storageSet(STORAGE_KEY, JSON.stringify({ pool:pool, idx:idx, score:score, answered:answered,
+        finished:finished, playerName:playerName, explanationViewed:explanationViewed,
+        remainingQueue:remainingQueue, cumulativeAsked:cumulativeAsked, seriesCount:seriesCount,
+        savedAt:Date.now() }));
+    } catch(e) {}
+  }
+  function loadState() {
+    try { var r=storageGet(STORAGE_KEY); if(!r) return null; var p=JSON.parse(r); return (p&&Array.isArray(p.pool))?p:null; } catch(e){return null;}
+  }
+  function clearState() { storageRemove(STORAGE_KEY); }
+
+  function getPlayerName() { return String(playerName||'').trim().slice(0,40); }
+  function saveNameFromInput() { playerName = String($('playerNameInput').value||'').trim().slice(0,40); }
+  function greeting() { var n=getPlayerName(); return n ? n+', ' : ''; }
+  function prefix() { var n=getPlayerName(); return n ? n+' · ' : ''; }
+  function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  // ── Note overlay ──
+  function hideNote() {
+    $('noteOverlay').classList.remove('show');
+    $('noteCard').classList.remove('correct','incorrect');
+  }
+  function showNote(ok) {
+    var q = pool[idx];
+    $('noteIcon').textContent = ok ? '✓' : '✗';
+    $('noteLabel').textContent = ok ? 'Bonne réponse' : 'Mauvaise réponse';
+    $('noteText').textContent = q.explanation;
+    $('noteNextBtn').textContent = idx === QUIZ_SIZE-1 ? 'Voir le résultat →' : 'Question suivante →';
+    $('noteCard').classList.remove('correct','incorrect');
+    $('noteCard').classList.add(ok ? 'correct' : 'incorrect');
+    $('noteOverlay').classList.add('show');
+    explanationViewed = true;
+    saveState();
+  }
+
+  // ── Render question ──
+  function renderQ() {
+    hideNote();
+    var q = pool[idx];
+    var overallPos = Math.min(cumulativeAsked + idx + 1, questions.length);
+    var pct = Math.max(4, Math.round((overallPos / questions.length)*100));
+    $('progressBar').style.width = pct+'%';
+    $('progressLabel').textContent = overallPos+' / '+questions.length;
+    $('qNum').textContent = 'Série '+seriesCount+' · Question '+(idx+1)+' / '+pool.length;
+    $('qText').textContent = q.question;
+    $('options').innerHTML = '';
+    q.shuffledOptions.forEach(function(opt, i) {
+      var btn = document.createElement('button');
+      btn.className = 'opt-btn';
+      btn.innerHTML = '<span class="opt-letter">'+LETTERS[i]+'</span><span>'+escHtml(opt.text)+'</span>';
+      btn.addEventListener('click', function() { handleAnswer(i, btn); });
+      $('options').appendChild(btn);
+    });
+    $('nextBtn').className = 'btn primary';
+    $('moreBtn').className = 'btn secondary';
+    saveState();
+  }
+
+  function handleAnswer(sel, selBtn) {
+    if (answered || finished) return;
+    answered = true;
+    var q = pool[idx];
+    var btns = document.querySelectorAll('.opt-btn');
+    btns.forEach(function(b) { b.disabled = true; });
+    var ok = sel === q.correctIndex;
+    if (ok) { selBtn.classList.add('correct'); }
+    else { selBtn.classList.add('incorrect'); btns[q.correctIndex].classList.add('correct'); }
+    if (ok) score++;
+    setTimeout(function() { showNote(ok); }, FEEDBACK_DELAY);
+  }
+
+  $('noteNextBtn').addEventListener('click', function() {
+    if (!explanationViewed) return;
+    hideNote();
+    if (idx < QUIZ_SIZE-1) { idx++; answered = false; explanationViewed = false; renderQ(); }
+    else showResult();
+  });
+
+  function showResult() {
+    finished = true; hideNote();
+    var pct = Math.round((score/QUIZ_SIZE)*100);
+    $('qCard').style.display = 'none'; $('options').style.display = 'none';
+    $('progressBar').style.width = '100%'; $('progressLabel').textContent = questions.length+' / '+questions.length;
+    var emoji = pct>=80 ? '🏆' : pct>=60 ? '👍' : '📚';
+    var label = pct>=80 ? 'Excellent résultat !' : pct>=60 ? 'Bon résultat !' : 'Continue à pratiquer';
+    $('resultScore').textContent = emoji+'  '+score+' / '+QUIZ_SIZE;
+    $('resultLabel').textContent = prefix()+label;
+    $('resultNote').textContent = '';
+    $('resultScreen').classList.add('show');
+    setTimeout(function() { $('resultBar').style.width = pct+'%'; }, 100);
+    $('nextBtn').textContent = '🔄 Recommencer depuis le début';
+    $('nextBtn').className = 'btn primary visible';
+    var rem = remainingQueue.length;
+    if (rem > 0) {
+      $('moreBtn').textContent = rem >= QUIZ_SIZE ? '10 autres questions →' : 'Dernières '+rem+' questions →';
+      $('moreBtn').className = 'btn secondary visible';
+    } else {
+      $('moreBtn').className = 'btn secondary';
+    }
+    saveState();
+  }
+
+  $('nextBtn').addEventListener('click', function() { if (finished) { cumulativeAsked=0; seriesCount=0; bootQuiz(); } });
+  $('moreBtn').addEventListener('click', function() { if (finished && remainingQueue.length > 0) startBatch(false); });
+
+  function resetCycle() {
+    remainingQueue = shuffle(questions.slice());
+    cumulativeAsked = 0; seriesCount = 0;
+  }
+
+  function startBatch(reset) {
+    if (reset || remainingQueue.length === 0) resetCycle();
+    cumulativeAsked += (pool.length > 0 && finished) ? pool.length : 0;
+    if (!reset) cumulativeAsked = (seriesCount) * QUIZ_SIZE;
+    var batchSize = Math.min(QUIZ_SIZE, remainingQueue.length);
+    pool = remainingQueue.splice(0, batchSize).map(prepQ);
+    seriesCount++;
+    idx = 0; score = 0; answered = false; finished = false; explanationViewed = false;
+    $('qCard').style.display = ''; $('options').style.display = '';
+    $('resultScreen').classList.remove('show'); $('resultBar').style.width = '0%';
+    $('nextBtn').className = 'btn primary'; $('moreBtn').className = 'btn secondary';
+    renderQ();
+  }
+
+  function startQuiz() {
+    resetCycle();
+    startBatch(false);
+  }
+
+  // ── Écran identification ──
+  function showIdentityStep() {
+    $('resumeTitle').textContent = 'Identification';
+    $('resumeText').innerHTML = "Tu peux inscrire un nom ou un surnom pour personnaliser les messages du quiz.<br><br>Pour conserver ta progression, utilise le même appareil et le même navigateur.";
+    $('resumeField').style.display = '';
+    $('resumeContinueBtn').textContent = 'Commencer →';
+    $('resumeRestartBtn').style.display = 'none';
+    $('resumeContinueBtn').onclick = function() {
+      saveNameFromInput();
+      $('resumeOverlay').classList.remove('show');
+      startQuiz();
+    };
+    setTimeout(function() { $('playerNameInput').focus(); }, 100);
+  }
+
+  // ── Boot (accueil ou reprise) ──
+  function bootQuiz() {
+    var state = loadState();
+    $('resumeField').style.display = 'none';
+    $('resumeRestartBtn').style.display = 'none';
+    $('resumeOverlay').classList.add('show');
+
+    if (state) {
+      var name = String(state.playerName||'').trim().slice(0,40);
+      playerName = name;
+      $('playerNameInput').value = name;
+      $('resumeTitle').textContent = name ? 'Bon retour, '+name+' !' : 'Progression trouvée';
+      $('resumeText').innerHTML = "Tu peux reprendre là où tu t'étais arrêté(e) ou recommencer depuis le début.<br><br>Pour conserver ta progression, utilise le même appareil et le même navigateur.";
+      $('resumeContinueBtn').textContent = 'Reprendre';
+      $('resumeRestartBtn').textContent = 'Recommencer depuis le début';
+      $('resumeRestartBtn').style.display = '';
+      $('resumeContinueBtn').onclick = function() {
+        pool = state.pool; idx = state.idx; score = state.score;
+        answered = state.answered; finished = state.finished;
+        explanationViewed = !!state.explanationViewed;
+        remainingQueue = state.remainingQueue || [];
+        cumulativeAsked = state.cumulativeAsked || 0;
+        seriesCount = state.seriesCount || 1;
+        $('resumeOverlay').classList.remove('show');
+        if (finished) { showResult(); }
+        else { $('qCard').style.display=''; $('options').style.display=''; $('resultScreen').classList.remove('show'); renderQ(); }
+      };
+      $('resumeRestartBtn').onclick = function() {
+        clearState(); playerName = '';
+        bootQuiz();
+      };
+    } else {
+      $('resumeTitle').innerHTML = 'Quiz interactif<br>Histoire du Québec et du Canada<br>1896–1945';
+      $('resumeText').innerHTML = "Ce quiz te permet de pratiquer les 70 questions stratégiques de la période couvrant le règne de Laurier jusqu'à la fin de la Seconde Guerre mondiale.";
+      $('resumeContinueBtn').textContent = 'Poursuivre';
+      $('resumeContinueBtn').onclick = function() { showIdentityStep(); };
+    }
+  }
+
+  window.addEventListener('pagehide', function() { if (pool.length > 0 && !$('resumeOverlay').classList.contains('show')) saveState(); });
+  window.addEventListener('beforeunload', function() { if (pool.length > 0 && !$('resumeOverlay').classList.contains('show')) saveState(); });
+
+  bootQuiz();
+</script>
+</body>
+</html>
